@@ -155,6 +155,7 @@ async function runSearch(nextPage = 1) {
     params.set("page", nextPage);
 
     $("notice").hidden = true;
+    if (nextPage === 1) $("more").hidden = true;
     $("more").disabled = true;
     // Only mention loading if the answer is slow, to avoid flicker.
     const slow = setTimeout(() => {
@@ -180,7 +181,11 @@ async function runSearch(nextPage = 1) {
         }
         showNotice(
             el("p", "", "The companies could not be loaded. Check your connection and try again."),
-            button("Try again", "button", () => { loadFilters(); runSearch(nextPage); }));
+            button("Try again", "button", async () => {
+                await loadFilters();
+                updateControls();
+                runSearch(nextPage);
+            }));
     } finally {
         clearTimeout(slow);
         if (!signal.aborted) {
@@ -204,14 +209,19 @@ function clearFilters() {
     runSearch();
 }
 
-// Fill the dropdowns, then select whatever the address bar asked for.
+// Fill the dropdowns, keeping whatever is already selected.
+let filtersLoaded = false;
+
 async function loadFilters() {
-    if (stateSelect.options.length > 1) return;
+    if (filtersLoaded) return;
     try {
         const data = await getJSON("api/filters");
-        if (stateSelect.options.length > 1) return;
-        stateSelect.append(...data.states.map((s) => new Option(s)));
-        statusSelect.append(...data.statuses.map((s) => new Option(s)));
+        for (const [select, values] of [[stateSelect, data.states], [statusSelect, data.statuses]]) {
+            const chosen = select.value.toLowerCase();
+            select.replaceChildren(select.options[0], ...values.map((v) => new Option(v)));
+            select.value = values.find((v) => v.toLowerCase() === chosen) ?? "";
+        }
+        filtersLoaded = true;
     } catch {
         // The search request shows the error and the "Try again" button.
     }
@@ -220,6 +230,7 @@ async function loadFilters() {
 input.addEventListener("input", () => {
     updateControls();
     request?.abort();   // results for the old text are no longer wanted
+    $("more").hidden = true;  // it belongs to the old results
     clearTimeout(typingTimer);
     typingTimer = setTimeout(runSearch, 250);
 });
@@ -243,12 +254,15 @@ $("examples").addEventListener("click", (event) => {
 async function start() {
     const params = new URLSearchParams(location.search);
     input.value = (params.get("q") || "").slice(0, input.maxLength);
-    await loadFilters();
+    // Select the filters from the link now, so they survive if loading fails.
     for (const [select, name] of [[stateSelect, "state"], [statusSelect, "status"]]) {
-        const wanted = (params.get(name) || "").toLowerCase();
-        const option = [...select.options].find((o) => o.value.toLowerCase() === wanted);
-        select.value = option ? option.value : "";
+        const wanted = params.get(name);
+        if (wanted) {
+            select.add(new Option(wanted));
+            select.value = wanted;
+        }
     }
+    await loadFilters();
     updateControls();
     runSearch();
 }

@@ -82,3 +82,29 @@ def test_nonsense_and_very_long_input_do_not_crash(query):
 
 def test_no_match():
     assert names("zzzzqqqq") == []
+
+
+@pytest.mark.parametrize("query", ["Manthan Logistics Pvt Ltd", "manthan logistics pvt. ltd."])
+def test_short_form_of_exact_name_ranks_first(query):
+    assert names(query)[0] == "Manthan Logistics Private Limited"
+
+
+def test_exact_old_name_comes_before_partial_matches():
+    """Current holders of the name come first, then the company that used to."""
+    matches = search(COMPANIES, "Udayan Healthcare Limited").matches
+    exact = [m for m in matches if m.score > 100]
+    assert exact[-1].matched_on == "old_name"
+
+
+@pytest.mark.parametrize("prefix", ["CIN ", "CIN: ", "cin-"])
+def test_company_number_with_cin_label(prefix):
+    top = search(COMPANIES, prefix + "U63241UP2023PTC100000").matches[0]
+    assert top.company["company_number"] == "U63241UP2023PTC100000"
+
+
+@pytest.mark.parametrize("piece", ["field", "eriya"])
+def test_part_of_a_word(piece):
+    matches = search(COMPANIES, piece).matches
+    assert matches
+    for m in matches:  # the current or the old name contains the piece
+        assert piece in f"{m.company['name']} {m.company['old_name']}".lower()

@@ -42,8 +42,10 @@ def load_companies(path=DATA_FILE):
 
 
 def plain(text):
-    """Lowercase letters and digits only, keeping words like 'Private'."""
-    return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
+    """The full name in one standard form, so 'Pvt. Ltd' == 'Private Limited'."""
+    text = unicodedata.normalize("NFKC", text).lower()
+    short_forms = {"pvt": "private", "ltd": "limited"}
+    return " ".join(short_forms.get(w, w) for w in re.findall(r"[a-z0-9]+", text))
 
 
 def similarity(a, b):
@@ -57,6 +59,8 @@ def word_score(typed, word):
         return 100
     if len(typed) >= 2 and word.startswith(typed):
         return 92  # still typing the word
+    if len(typed) >= 4 and typed in word:
+        return 80  # the middle or end of a word: "field" in "lotusfield"
     if len(typed) <= 2:
         return 0  # too short to guess at spelling mistakes
     score = similarity(typed, word)
@@ -100,8 +104,14 @@ def looks_like_number(query):
     return sum(ch.isdigit() for ch in compact) >= 4
 
 
+def compact_number(query):
+    """'CIN: U63241 UP...' -> 'u63241up...'"""
+    typed = re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKC", query).lower())
+    return typed.removeprefix("cin")
+
+
 def number_score(query, number):
-    typed = re.sub(r"[^a-z0-9]", "", query.lower())
+    typed = compact_number(query)
     number = number.lower()
     if typed == number:
         return 100
@@ -157,8 +167,11 @@ def find_matches(companies, query):
         current = name_score(typed, c["name_words"])
         old = name_score(typed, c["old_name_words"])
         if current or old:
+            # Exact full names go first: the current name, then an old one.
             if plain(query) == plain(c["name"]):
-                current += 1  # the exact registered name goes first
+                current += 1
+            elif plain(query) == plain(c["old_name"]):
+                old += 0.5
             if current >= old:
                 matches.append(Match(c, current, "name"))
             else:
