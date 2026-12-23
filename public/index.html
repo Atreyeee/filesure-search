@@ -22,7 +22,7 @@
         </div>
     </header>
 
-    <section class="search-band">
+    <section class="hero">
         <div class="wrap">
             <h1>Find a company</h1>
             <p class="intro">Search by current name, old name or company number. Spelling does not need to be exact.</p>
@@ -37,18 +37,9 @@
                         enterkeyhint="search" aria-label="Company name, old name or company number"
                         placeholder="Name or company number">
                     <button id="clear" type="button" aria-label="Clear search" hidden>&times;</button>
+                    <button class="search-button" type="submit">Search</button>
                 </div>
                 <p id="limit-note" class="limit-note" hidden>Search is limited to 100 characters.</p>
-
-                <div class="filters">
-                    <label>State <select id="state">
-                            <option value="">All states</option>
-                        </select></label>
-                    <label>Status <select id="status">
-                            <option value="">All statuses</option>
-                        </select></label>
-                    <button id="reset" type="button" class="text-button" hidden>Clear filters</button>
-                </div>
             </form>
 
             <p id="examples" class="examples">
@@ -61,7 +52,18 @@
     </section>
 
     <main class="wrap">
-        <h2 id="summary" role="status" aria-live="polite">Loading companies…</h2>
+        <div class="toolbar">
+            <h2 id="summary" role="status" aria-live="polite">Loading companies…</h2>
+            <div class="filters" role="group" aria-label="Filter results">
+                <label>State <select id="state">
+                        <option value="">All states</option>
+                    </select></label>
+                <label>Status <select id="status">
+                        <option value="">All statuses</option>
+                    </select></label>
+                <button id="reset" type="button" class="text-button" hidden>Clear filters</button>
+            </div>
+        </div>
         <p id="hidden-note" class="hidden-note" hidden></p>
         <div id="notice" class="notice" hidden></div>
         <ul id="results" class="results"></ul>

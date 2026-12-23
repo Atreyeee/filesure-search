@@ -44,7 +44,7 @@ function numberParts(number) {
 }
 
 function copyButton(number) {
-    const node = button("Copy number", "text-button copy", async () => {
+    const node = button("Copy number", "copy", async () => {
         try {
             await navigator.clipboard.writeText(number);
             node.textContent = "Copied";
@@ -92,6 +92,9 @@ function updateControls() {
     $("limit-note").hidden = input.value.length < input.maxLength;
     $("reset").hidden = !stateSelect.value && !statusSelect.value;
     $("examples").hidden = Boolean(input.value);
+    for (const select of [stateSelect, statusSelect]) {
+        select.classList.toggle("is-set", Boolean(select.value));
+    }
 }
 
 // Keep the search in the address bar so it can be bookmarked or shared.
