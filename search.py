@@ -41,6 +41,11 @@ def load_companies(path=DATA_FILE):
     return companies
 
 
+def plain(text):
+    """Lowercase letters and digits only, keeping words like 'Private'."""
+    return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
+
+
 def similarity(a, b):
     """0-100. A swapped pair of letters counts as one mistake."""
     return OSA.normalized_similarity(a, b) * 100
@@ -152,6 +157,8 @@ def find_matches(companies, query):
         current = name_score(typed, c["name_words"])
         old = name_score(typed, c["old_name_words"])
         if current or old:
+            if plain(query) == plain(c["name"]):
+                current += 1  # the exact registered name goes first
             if current >= old:
                 matches.append(Match(c, current, "name"))
             else:
